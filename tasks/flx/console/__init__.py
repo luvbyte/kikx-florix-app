@@ -1,1 +1,1 @@
-from .console import Console
+from .console import Console, BaseConsole

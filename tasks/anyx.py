@@ -15,7 +15,9 @@ def run_script(path: Path, args):
     ".py": "pyx",
 
     ".js": "webx",
-    ".html": "webx"
+    ".html": "webx",
+    
+    ".json": "nkx",
   }
 
   script = scripts.get(path.suffix, None)

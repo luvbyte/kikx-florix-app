@@ -41,6 +41,7 @@ SCRIPT_ICONS = {
 }
 
 DIR_ICONS = {
+  "__neko_app__": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><mask id="ipTPad0"><g fill="none"><path fill="#555555" stroke="#fff" stroke-linejoin="round" stroke-width="4" d="M42 4H6v27h36z"/><path stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M42 31v13H6V31"/><path fill="#fff" d="M16 9h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1m0 7h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1m9.5-7h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1m0 7h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1m1 21.5a2.5 2.5 0 1 0-5 0a2.5 2.5 0 0 0 5 0M35 9h-3a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1"/></g></mask></defs><path fill="currentColor" d="M0 0h48v48H0z" mask="url(#ipTPad0)"/></svg>',
   "docs": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#cad3f5" d="m1.875 8l.686-2.743a1 1 0 0 1 .97-.757h10.938a1 1 0 0 1 .97 1.243l-.315 1.26M6 13.5H2.004A1.5 1.5 0 0 1 .5 12V3.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v1" stroke-width="1"/><path stroke="#8aadf4" d="M8.5 14.5v-5a1 1 0 0 1 1-1h6v6m-6-1h6v2h-6a1 1 0 1 1 0-2" stroke-width="1"/></g></svg>'
 }
 
@@ -50,6 +51,11 @@ def read_text(path: Path, sanitize=True):
     return sanitize_html(path.read_text(encoding="utf-8"))
   else:
     return path.read_text(encoding="utf-8")
+
+
+# Check if directory is neko app
+def is_neko_app(directory: Path) -> bool:
+  return (directory / "neko.json").is_file()
 
 
 class Utils:
@@ -122,6 +128,8 @@ def get_file_icon(script: Path) -> str:
     icon_path = script / "neko-icon.svg"
     if icon_path.exists():
       return read_text(icon_path, False)
+    elif is_neko_app(script):
+      return DIR_ICONS.get("__neko_app__")
     return DIR_ICONS.get(script.name.lower(), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" fill-opacity="0" stroke-dasharray="64" stroke-dashoffset="64" d="M12 7h8c0.55 0 1 0.45 1 1v10c0 0.55 -0.45 1 -1 1h-16c-0.55 0 -1 -0.45 -1 -1v-11Z"><animate fill="freeze" attributeName="fill-opacity" begin="0.8s" dur="0.15s" values="0;0.3"/><animate fill="freeze" attributeName="stroke-dashoffset" dur="0.6s" values="64;0"/></path><path d="M12 7h-9v0c0 0 0.45 0 1 0h6z" opacity="0"><animate fill="freeze" attributeName="d" begin="0.6s" dur="0.2s" values="M12 7h-9v0c0 0 0.45 0 1 0h6z;M12 7h-9v-1c0 -0.55 0.45 -1 1 -1h6z"/><set fill="freeze" attributeName="opacity" begin="0.6s" to="1"/></path></g></svg>')
   else:
     return SCRIPT_ICONS.get(script.suffix, "<div>🤔</div>")
@@ -164,7 +172,7 @@ class Neko(JApp):
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="m4 10l-.707.707L2.586 10l.707-.707zm17 8a1 1 0 1 1-2 0zM8.293 15.707l-5-5l1.414-1.414l5 5zm-5-6.414l5-5l1.414 1.414l-5 5zM4 9h10v2H4zm17 7v2h-2v-2zm-7-7a7 7 0 0 1 7 7h-2a5 5 0 0 0-5-5z"/></svg>
       </div>
     """
-  
+
     self.scripts_panel.replace(f"""
       <div class='h-9 p-1 py-3 bg-gradient-to-r border-2 border-white/80 from-pink-400/80 to-blue-400/80 text-black flex gap-2 justify-between items-center'>
         <div class="flex items-center gap-1" onclick="sendInput('$next')">
@@ -178,7 +186,7 @@ class Neko(JApp):
     """)
 
     scripts_list_div = Div(*[f"""
-      <div class='border-b border-gray-400 flex justify-between items-center gap-1 {"bg-gray-400/40" if script.is_dir() else ""}'>
+      <div class='border-b border-gray-400 flex justify-between items-center gap-1 {("bg-pink-400/40" if is_neko_app(script) else "bg-gray-400/40") if script.is_dir() else ""}'>
         <div {self.on("run", script)} class="flex-1 flex items-center gap-1.5 p-2">
           <div class="w-4 h-4 overflow-hidden">{get_file_icon(script)}</div>
           <div>{clean(script.with_suffix("").name)}</div>
@@ -234,8 +242,6 @@ class Neko(JApp):
     """)))
 
   def random_banner(self, banner=None) -> None:
-    # self.current_banner = banner if banner else choice([i for i in BANNERS if i != self.current_banner])
-    
     if banner is not None:
       self.current_banner = banner
     else:
@@ -284,6 +290,10 @@ class Neko(JApp):
     rel_path = script_path.relative_to(SCRIPTS_DIR)
 
     if script_path.is_dir():
+      # Neko App ///
+      if is_neko_app(script_path):
+        return self.run_script(script_path / "neko.json")
+
       self.current_dir = script_path
       self.display_scripts(script_path, str(rel_path))
     elif script_path.exists():
@@ -301,7 +311,10 @@ class Neko(JApp):
     panel.clear(True)
 
     js.func("setScript", str(script_name))
-    js.func("setSubTaskName", script_name.name)
+    
+    # Ignore setting name on neko app
+    if not is_neko_app(script_name.parent):
+      js.func("setSubTaskName", script_name.name)
 
     run_script(script_name, *args)
 

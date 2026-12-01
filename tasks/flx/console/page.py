@@ -167,7 +167,7 @@ class OptionsPage(Page):
 
     for index, option in enumerate(self.options):
 
-      code = f'<div onclick="sendInput({index + 1})" class="px-2 py-3 border rounded border-white/40 flex items-center justify-{self.justify} gap-2 active:bg-white/20 transition-colors break-all">{self.to_text(option)}</div>'
+      code = f'<div onclick="sendInput({index + 1})" class="px-2 py-3 border rounded-tl-none rounded-br-none rounded border-white/40 flex items-center justify-{self.justify} gap-2 active:bg-white/20 transition-colors break-all">{self.to_text(option)}</div>'
       options.append(code)
 
     return self._render(f'<div class="flex-1 flex flex-col gap-2 p-2 overflow-y-auto">{"".join(options)}</div>')

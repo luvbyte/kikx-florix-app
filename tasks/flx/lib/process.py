@@ -3,12 +3,14 @@ import sys
 import pty
 import shlex
 import subprocess
-
+import select
 
 
 class PTYProcess:
-  def __init__(self, cmd, callback=None):
+  def __init__(self, cmd, callback=None, cwd=None, check=False):
     self.cmd = cmd
+    self.cwd = cwd
+    self.check = check
     self.stdout = []
     self.callback = callback
     self._env = os.environ.copy()
@@ -16,7 +18,7 @@ class PTYProcess:
   @property
   def args(self):
     return shlex.split(self.cmd) if isinstance(self.cmd, str) else self.cmd
-  
+
   @property
   def output(self) -> str:
     return "".join(self.stdout)
@@ -38,38 +40,47 @@ class PTYProcess:
 
   def run(self):
     master, slave = pty.openpty()
-
+  
     try:
       self.process = subprocess.Popen(
         self.args,
+        cwd=self.cwd,
         stdin=slave,
         stdout=slave,
         stderr=slave,
         close_fds=True,
         env=self._env,
       )
-
+  
       os.close(slave)
-
+  
       while self.process.poll() is None:
         try:
           data = os.read(master, 4096)
-
+  
           if not data:
             continue
-
+  
           output = data.decode(errors="replace")
           self.stdout.append(output)
-
+  
           if self.callback:
             self.callback(output)
-
+  
         except OSError:
           break
-
+  
       self.process.wait()
+  
+      if self.check and self.returncode != 0:
+        raise subprocess.CalledProcessError(
+          self.returncode,
+          self.args,
+          output=self.output,
+        )
+  
       return self.returncode
-
+  
     finally:
       for fd in (master, slave):
         try:

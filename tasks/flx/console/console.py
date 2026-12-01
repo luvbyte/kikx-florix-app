@@ -4,6 +4,7 @@ import difflib
 from time import sleep
 
 from typing import Any
+from pathlib import Path
 from contextlib import contextmanager
 
 from flx import panel, js
@@ -19,47 +20,28 @@ from flx.widgets.text import LoadingText, TypingText, CopyText, CodeBlock
 from flx.widgets.ui import ProgressBar, Panel
 
 
-class Console:
+
+class BaseConsole:
   def __init__(
     self,
     font_size: int = 14,
     padding: int | None = None,
     auto_scroll: bool = True
   ):
-    panel.clear()
-
     self.padding = padding
     self.font_size = font_size
     self.auto_scroll = auto_scroll
+    
+    self._box = Div().add_class("overflow-y-auto")
 
-    self._box = (
-      Div()
-        .add_class(f"text-[{self.font_size}px] relative flex-1 flex flex-col overflow-y-auto overflow-x-hidden text-white scrollbar-thin font-body scrollbar-thumb-white/20")
-        .add_class(ClassBuilder().add_if(f"p-{self.padding}", self.padding).done())
-      )
-
-    panel.inject(self.box)
-
-  # -------------------------
-  # Wrappers
-  # -------------------------
-  
   @property
-  def box(self):
+  def box(self) -> Div:
     return self._box
-
-  @property
-  def fs(self) -> FSWrapper:
-    return FSWrapper()
-
-  @property
-  def alert(self) -> AlertWrapper:
-    return AlertWrapper()
 
   @property
   def wg(self) -> 'ConsoleWidgets':
     return ConsoleWidgets(self)
-
+  
   # -------------------------
   # Cleaning
   # -------------------------
@@ -87,7 +69,7 @@ class Console:
 
   def clear(self) -> None:
     self.box.clear()
-
+  
   # -------------------------
   # Parsing
   # -------------------------
@@ -115,7 +97,7 @@ class Console:
     bg: str | None = None,
     fg: str | None = None,
     class_list: str | None = None,
-    auto_scroll: bool = False,
+    auto_scroll: bool = True,
     effect: str | None = None
   ):
     div = Div(*[
@@ -188,9 +170,47 @@ class Console:
     return el
 
   # -------------------------
+  # Utils
+  # -------------------------
+  def scroll_to_bottom(self) -> None:
+    self.box.scroll_to_bottom()
+
+
+class Console(BaseConsole):
+  def __init__(
+    self,
+    font_size: int = 14,
+    padding: int | None = None,
+    auto_scroll: bool = True
+  ):
+    panel.clear()
+
+    super().__init__(font_size=font_size, padding=padding, auto_scroll=auto_scroll)
+    
+    (
+      self._box
+        .add_class(f"text-[{self.font_size}px] relative flex-1 flex flex-col overflow-y-auto overflow-x-hidden text-white scrollbar-thin font-body scrollbar-thumb-white/20")
+        .add_class(ClassBuilder().add_if(f"p-{self.padding}", self.padding).done())
+    )
+
+    panel.inject(self.box)
+
+  # -------------------------
+  # Wrappers
+  # -------------------------
+
+  @property
+  def fs(self) -> FSWrapper:
+    return FSWrapper()
+
+  @property
+  def alert(self) -> AlertWrapper:
+    return AlertWrapper()
+
+  # -------------------------
   # Input
   # -------------------------
-  
+
   def input(self, label: str = "", autohide: bool = True, focus: bool = False, effect: str = "slideInUp") -> str:
     js.set_config("block-user-input", False)
     result = js.ask_input(label, autohide=autohide, focus=focus, effect=effect)
@@ -198,9 +218,22 @@ class Console:
     return result
 
   # -------------------------
+  # File picker
+  # -------------------------
+  
+  def ask_file(self, path=None, title=None, accept="") -> Path | None:
+    return js.ask_file(path=path, title=title, accept=accept)
+ 
+  def ask_files(self, path=None, title=None, accept="") -> list[Path] | None:
+    return js.ask_files(path=path, title=title, accept=accept)
+
+  def ask_directory(self, path=None, title=None) -> Path | None:
+    return js.ask_directory(path=path, title=title)
+
+  # -------------------------
   # Utils
   # -------------------------
-
+  
   def check_pkgs(self, *names):
     required = []
 
@@ -214,19 +247,8 @@ class Console:
     self.alert.error(f"'{ ' '.join(required) }' is not installed", "Program Not Found")
     exit()
 
-  def scroll_to_bottom(self) -> None:
-    self.box.scroll_to_bottom()
-
-  def wait(self, seconds: float) -> None:
-    sleep(seconds)
-
-  # -------------------------
-  # JS
-  # -------------------------
-
   def notify(self, message, type: str = 'info', priority: str = "normal") -> None:
     js.notify(message, type=type, priority=priority)
-
 
 
 class ConsoleWidgets:

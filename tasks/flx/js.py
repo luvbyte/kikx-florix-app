@@ -1,4 +1,7 @@
 import json
+from pathlib import Path
+
+from flx.path import resolve_kikx_path
 
 
 # Send JSON-event data
@@ -54,6 +57,9 @@ def set_config(name: str, value: bool):
     "parse-ansi": "setParseAnsi",
     "dom-purify": "setDomPurify",
     "script-stdout": "setRawOutput",
+    
+    # Ignore flx events
+    "ignore-flx-events": "setIgnoreFlxEvents",
 
     # Block task stopping
     "block-kill-task": "blockUserKillTask",
@@ -103,6 +109,30 @@ def copy_text(text):
 # UI notify
 def notify(message, type = "info", priority = "normal"):
   func("notify", message, type, priority)
+
+# File picker
+def _file_picker(path=None, type="file", title=None, accept="") -> Path | list[Path] | None:
+  func("filePicker", path, type, title, accept)
+  event, data = json.loads(input().strip()).values()
+
+  if event == "filepicker:error":
+    raise Exception(data)
+  if event == "filepicker:none":
+    return None
+  
+  if event == "filepicker:files":
+    return [resolve_kikx_path(p) for p in data]
+
+  return resolve_kikx_path(data)
+
+def ask_file(path=None, title=None, accept="") -> Path | None:
+  return _file_picker(path=path, type="file", title=title, accept=accept)
+
+def ask_files(path=None, title=None, accept="") -> list[Path] | None:
+  return _file_picker(path=path, type="files", title=title, accept=accept)
+
+def ask_directory(path=None, title=None) -> Path | None:
+  return _file_picker(path=path, type="directory", title=title)
 
 # Hide input panel
 def hide_input_panel():

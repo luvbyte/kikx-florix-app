@@ -58,6 +58,7 @@ const AppConfig = {
   parseAnsi: true, // for raw output from process
   useDomPurify: true, // Dom purify
   rawOutputHTML: false, // Html code * / Text
+  ignoreFlxEvents: false, // Ignore / Drop flx-events
 
   blockUserKillTask: false, // stop user kill task
   blockUserInput: true, // Blocks user input
@@ -89,6 +90,10 @@ const setDomPurify = (enable = true) => {
   AppConfig.useDomPurify = enable;
 };
 
+const setIgnoreFlxEvents = (enable = false) => {
+  AppConfig.ignoreFlxEvents = enable;
+};
+
 const setAutoAppendScroll = (enable = true) => {
   AppConfig.autoAppendScroll = enable;
 };
@@ -116,6 +121,7 @@ const setAppDefaultConfig = () => {
   setParseAnsi(true);
   setDomPurify(true);
   setRawOutputHTML(false);
+  setIgnoreFlxEvents(false);
 
   blockUserInput(true);
   blockUserClear(true);
@@ -136,6 +142,7 @@ function setConfig(name, enable) {
     setParseAnsi,
     setDomPurify,
     setRawOutput,
+    setIgnoreFlxEvents,
     blockUserKillTask,
     setRawOutputHTML,
     setAutoAppendScroll,
@@ -211,6 +218,35 @@ function notify(message, type = "info", priority = "normal") {
     type,
     priority
   });
+}
+
+// Ask File Picker
+async function filePicker(
+  path = null,
+  type = "file",
+  title = null,
+  accept = null
+) {
+  try {
+    const res = await _invoker.filePicker({ path, type, title, accept });
+
+    if (!res) {
+      sendEvent("filepicker:none", null);
+    } else if (type === "file") {
+      sendEvent("filepicker:file", res.kikxpath);
+    } else if (type === "files") {
+      sendEvent(
+        "filepicker:files",
+        res.map(file => file.kikxpath)
+      );
+    } else if (type === "directory") {
+      sendEvent("filepicker:directory", res);
+    } else {
+      throw new Error("Invalid picker type");
+    }
+  } catch (e) {
+    sendEvent("filepicker:error", e.toString());
+  }
 }
 
 // Update element
@@ -398,7 +434,8 @@ function _runFunc(name, args) {
     updateElement,
     // Js
     callFunc,
-    setVal
+    setVal,
+    filePicker
   };
   try {
     return (exposed[name] || (() => {}))(...args);
@@ -448,6 +485,9 @@ function exec(outputText) {
   // If not an flx event
   if (!outputText.startsWith("!flx-event:")) {
     return _defaultOutput(outputText);
+  } else if (AppConfig.ignoreFlxEvents) {
+    // Force ignore flx events
+    return;
   }
 
   const { event, payload } = JSON.parse(outputText.slice(11));

@@ -2,7 +2,7 @@
   "name": "com.kikx.florix",
   "title": "Florix",
   "author": "luvbyte",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "kikx_version": "0.4.5",
   "description": "Tiny script runner",
   "category": "Tools",
@@ -10,7 +10,6 @@
   "include": ["public", "tasks", "www"],
 
   "iframe": {
-    "allowfullscreen": true,
     "sandbox": ["allow-scripts"],
     "allow": ["screen-wake-lock", "clipboard-read", "clipboard-write"]
   },
